@@ -1427,8 +1427,6 @@ def test_bootstrap_user_rejects_invalid_configuration(settings, error):
 
 
 def test_default_chart_profiles_keep_credentials_out_of_rendered_manifests():
-    # The opt-in Keycloak fixture intentionally contains the requested test
-    # credentials. Standard profiles must continue to expose only Secret refs.
     for enabled in ("false", "true"):
         output = subprocess.run(["helm", "template", "scan", str(CHART), "-f", str(DEV_VALUES), "--set", f"litellm-provider.enabled={enabled}"], capture_output=True, text=True, check=True).stdout
         assert "password" not in output.lower()
@@ -1526,33 +1524,32 @@ def test_trusted_proxy_cidrs_are_opt_in_and_reach_the_controller():
     assert config["CONTROLLER_TRUSTED_PROXY_CIDRS"] == "10.244.0.0/16,fd00::/8"
 
 
-def test_keycloak_development_profile_initializes_two_sso_identities_and_only_default_runner():
-    docs = render_dev('--values', str(CHART / 'values-dev-keycloak.yaml'))
-    config = next(doc for doc in docs if doc['kind'] == 'ConfigMap' and doc['metadata']['name'].endswith('-keycloak-realm'))
-    realm = json.loads(config['data']['tali-realm.json'])
-    identities = json.loads(config['data']['identities.json'])
-    assert len(realm['users']) == 2
-    for index, user in enumerate(realm['users'], 1):
-        assert user['username'] == f'sso-user{index}'
-        assert user['groups'] == [f'/tali/d/dep1/p/test{index}/r/ROLE_AGENT_DEVELOPER']
-        assert user['credentials'] == [{'type': 'password', 'value': 'password', 'temporary': False}]
-        assert user['emailVerified'] is True
-        assert user['id'] == identities['projects'][index - 1]['userId']
-    client = realm['clients'][0]
-    assert client['publicClient'] is False
-    assert client['directAccessGrantsEnabled'] is False
-    assert 'groups' in client['defaultClientScopes']
-    assert client['secret'] == '${TALI_KEYCLOAK_CLIENT_SECRET}'
-    controller = next(doc for doc in docs if doc['kind'] == 'Deployment' and doc['metadata']['name'].endswith('-controller'))
-    containers = controller['spec']['template']['spec']['containers']
+def test_external_oidc_uses_existing_provider_and_preserves_local_bootstrap_accounts():
+    docs = render_dev(
+        "--set", "publicUrl=https://guard.example.com",
+        "--set", "controller.sso.enabled=true",
+        "--set", "controller.sso.issuer=https://identity.example.com/realms/tali",
+        "--set", "controller.sso.clientId=tasklattice-guard",
+        "--set", "controller.sso.existingSecret=guard-oidc",
+    )
+    controller = next(
+        doc for doc in docs
+        if doc["kind"] == "Deployment" and doc["metadata"]["name"].endswith("-controller")
+    )
+    containers = controller["spec"]["template"]["spec"]["containers"]
+    assert [container["name"] for container in containers] == ["controller"]
     environment = resolved_environment(docs, containers[0])
-    assert environment['NODE_ENV']['value'] == 'development'
-    assert environment['CONTROLLER_SSO_ISSUER']['value'] == 'http://localhost:38083/realms/tali'
-    keycloak = next(container for container in containers if container['name'] == 'keycloak')
-    assert '--import-realm' in keycloak['args']
-    runners = [doc for doc in docs if doc['kind'] == 'StatefulSet' and doc['metadata']['name'].startswith('runner-')]
-    assert {runner['metadata']['name']: runner['spec']['replicas'] for runner in runners} == {'runner-default': 1}
-    job = next(doc for doc in docs if doc['kind'] == 'Job' and '-keycloak-init-' in doc['metadata']['name'])
-    assert 'helm.sh/hook' not in job['metadata'].get('annotations', {})
-    assert job['spec']['template']['spec']['automountServiceAccountToken'] is False
-    assert not any(doc['metadata']['name'].endswith('-keycloak-realm') for doc in render_dev())
+    assert environment["NODE_ENV"]["value"] == "production"
+    assert environment["CONTROLLER_SSO_ENABLED"]["value"] == "true"
+    assert environment["CONTROLLER_SSO_ISSUER"]["value"] == "https://identity.example.com/realms/tali"
+    assert environment["CONTROLLER_SSO_CLIENT_SECRET"]["valueFrom"]["secretKeyRef"] == {
+        "name": "guard-oidc", "key": "client-secret",
+    }
+    assert all("keycloak" not in doc["metadata"]["name"] for doc in docs)
+    assert bootstrap_specs(docs) == bootstrap_specs(render_dev())
+
+
+def test_retired_embedded_keycloak_setting_points_to_external_sso():
+    error = render_error("--set", "keycloak.enabled=true")
+    assert "keycloak.enabled" in error
+    assert "controller.sso" in error

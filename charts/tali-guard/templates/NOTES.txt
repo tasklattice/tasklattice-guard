@@ -31,18 +31,6 @@ Controller UI/API:
 {{ end }}
   curl {{ trimSuffix "/" (include "tali-guard.primaryPublicUrl" .) }}/api/v1/system/status
 
-{{- if .Values.keycloak.enabled }}
-
-Development Keycloak: http://localhost:{{ .Values.keycloak.port }}
-Sign in using the "Keycloak" button in Guard:
-{{- $identities := .Files.Get "files/keycloak-dev-identities.json" | fromJson }}
-{{ range $identities.projects }}
-  {{ .username }} / password -> Project {{ .name }}
-{{ end }}
-Local user sign-in remains available. Configure the test2 Runner in the administrator UI.
-Upgrade this profile with: npm run helm:deploy:dev:keycloak
-{{- end }}
-
 Runner data-plane traffic enters through the stable service/{{ include "tali-guard.runtimeName" . }} on port 8091.
 Upstream callers never address an individual Runner Pod.
 {{- if .Values.runner.service.public.enabled }}

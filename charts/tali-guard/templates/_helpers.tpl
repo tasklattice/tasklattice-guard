@@ -120,7 +120,6 @@
 
 {{- define "tali-guard.bootstrapSecretSpecs" -}}
 {{- $specs := list -}}
-{{- $base := include "tali-guard.fullname" . -}}
 {{- if .Values.security.bootstrap.enabled -}}
 {{- if .Values.postgresql.enabled -}}
 {{- $specs = append $specs (dict "name" (include "tali-guard.databaseSecretName" .) "kind" "database" "host" (include "tali-guard.postgresqlName" .) "username" .Values.postgresql.auth.username "database" .Values.postgresql.auth.database "urlKey" .Values.database.secretKey "credentialKey" (default "" .Values.postgresql.auth.credentialKey)) -}}
@@ -129,9 +128,6 @@
 {{- if and (or (eq $role "Admin") $account.enabled) (not $account.existingSecret) -}}
 {{- $specs = append $specs (dict "name" (include (printf "tali-guard.bootstrap%sSecretName" $role) $) "kind" "account" "username" $account.username "usernameKey" $account.usernameKey "credentialKey" $account.credentialKey) -}}
 {{- end -}}
-{{- end -}}
-{{- if .Values.keycloak.enabled -}}
-{{- $specs = append $specs (dict "name" (printf "%s-keycloak" $base) "kind" "tokens" "keys" (list "admin-password" "client-secret")) -}}
 {{- end -}}
 {{- if not .Values.security.artifactSigning.existingSecret -}}
 {{- $specs = append $specs (dict "name" (include "tali-guard.artifactSigningSecretName" .) "kind" "ed25519" "privateKey" .Values.security.artifactSigning.privateKeyKey "publicKey" .Values.security.artifactSigning.publicKeyKey) -}}
@@ -318,6 +314,10 @@ app.kubernetes.io/part-of: tasklattice-guard
 {{- end }}
 
 {{- define "tali-guard.validateValues" -}}
+{{- $legacyKeycloak := .Values.keycloak | default dict -}}
+{{- if $legacyKeycloak.enabled -}}
+{{- fail "keycloak.enabled has been removed; remove it or set it to false, then configure controller.sso for an external OIDC provider" -}}
+{{- end -}}
 {{- if and (index .Values "litellm-provider").enabled (not .Values.security.bootstrap.enabled) -}}
 {{- fail "litellm-provider.enabled requires security.bootstrap.enabled" -}}
 {{- end -}}
@@ -399,7 +399,7 @@ metadata:
   labels:
     {{- include "tali-guard.commonLabels" . | nindent 4 }}
 data:
-  NODE_ENV: {{ ternary "development" "production" .Values.keycloak.enabled }}
+  NODE_ENV: production
   CONTROLLER_DATABASE_STATEMENT_TIMEOUT_MS: {{ .Values.controller.databaseTimeouts.statementMs | quote }}
   CONTROLLER_DATABASE_LOCK_TIMEOUT_MS: {{ .Values.controller.databaseTimeouts.lockMs | quote }}
   CONTROLLER_DATABASE_IDLE_TRANSACTION_TIMEOUT_MS: {{ .Values.controller.databaseTimeouts.idleTransactionMs | quote }}
@@ -418,13 +418,6 @@ data:
   CONTROLLER_RUNTIME_PUBLIC_URL: {{ include "tali-guard.runtimePublicUrl" . | quote }}
   BETTER_AUTH_TRUSTED_ORIGINS: {{ include "tali-guard.trustedOrigins" . | fromJsonArray | join "," | quote }}
   {{- $sso := .Values.controller.sso | default dict }}
-  {{- if .Values.keycloak.enabled }}
-  CONTROLLER_SSO_ENABLED: "true"
-  CONTROLLER_SSO_ISSUER: {{ printf "http://localhost:%v/realms/tali" .Values.keycloak.port | quote }}
-  CONTROLLER_SSO_CLIENT_ID: tasklattice-guard
-  CONTROLLER_SSO_DISPLAY_NAME: Keycloak
-  CONTROLLER_SSO_GROUP_CLAIM: groups
-  {{- else }}
   CONTROLLER_SSO_ENABLED: {{ $sso.enabled | default false | quote }}
   {{- if $sso.enabled }}
   CONTROLLER_SSO_ISSUER: {{ required "controller.sso.issuer is required" $sso.issuer | quote }}
@@ -432,7 +425,6 @@ data:
   CONTROLLER_SSO_DISPLAY_NAME: {{ $sso.displayName | default "Company SSO" | quote }}
   CONTROLLER_SSO_GROUP_CLAIM: {{ $sso.groupClaim | default "groups" | quote }}
   CONTROLLER_SSO_ALLOWED_EMAIL_DOMAINS: {{ $sso.allowedEmailDomains | default list | join "," | quote }}
-  {{- end }}
   {{- end }}
   CONTROLLER_MIN_LOGIN_LENGTH: {{ .Values.controller.auth.minLoginLength | quote }}
   {{- with .Values.controller.trustedProxyCidrs }}

@@ -93,7 +93,7 @@ describe("AccountPage", () => {
     expect(await screen.findByRole("button", { name: "Change password" })).toBeTruthy();
   });
 
-  it("directs SSO users to Keycloak without offering a local password change", async () => {
+  it("shows that the identity provider manages SSO credentials", async () => {
     authClientMock.listAccounts.mockResolvedValue({ data: [{providerId: "corporate-sso"}], error: null });
     renderPage("security");
     expect(await screen.findByText("account.ssoManaged")).toBeTruthy();

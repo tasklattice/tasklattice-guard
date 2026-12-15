@@ -85,9 +85,8 @@ Use `LITELLM_SKIP_SMOKE=1` to skip automatic smoke checks.
 
 LiteLLM is at `http://localhost:38083`, with its UI at `/ui`. Read the generated
 UI credentials from the runtime Secret. Guard Controller/runtime use 38081/38082.
-The optional Keycloak profile also defaults to 38083; set a different
-`litellm-provider.service.port` when enabling both, and set `LITELLM_DEV_URL` to
-that address for smoke checks.
+If you change `litellm-provider.service.port`, set `LITELLM_DEV_URL` to that
+address for smoke checks.
 
 By default, `files/litellm/mock_openai_model.py` serves synthetic replies without
 an external model dependency. User-message tokens select output scenarios:

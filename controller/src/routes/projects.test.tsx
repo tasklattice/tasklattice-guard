@@ -19,7 +19,7 @@ afterEach(()=>{cleanup();client.clear();vi.clearAllMocks();});
 const mount=()=>render(<QueryClientProvider client={client}><ProjectsPage/></QueryClientProvider>);
 it('loads members and local candidates in separate on-demand queries',async()=>{
  mount();await screen.findByText('runner-default');expect(api.listProjectMembers).not.toHaveBeenCalled();expect(api.listMemberCandidates).not.toHaveBeenCalled();
- fireEvent.click(screen.getByRole('button',{name:'Manage local users · support'}));await screen.findByText('sso');expect(screen.queryByRole('button',{name:'Remove access'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Manage local users · support'}));await screen.findByText('sso');expect(screen.getByText('SSO')).toBeTruthy();expect(screen.queryByRole('button',{name:'Remove access'})).toBeNull();
  fireEvent.click(screen.getByRole('combobox',{name:'Search and select a local user'}));await screen.findByRole('option',{name:'local'});expect(api.listMemberCandidates).toHaveBeenCalledWith('support',{q:'',cursor:undefined,limit:25},expect.any(AbortSignal));
 });
 it('creates one canonical Project identity without a separate ID override',async()=>{

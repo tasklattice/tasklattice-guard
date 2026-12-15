@@ -24,7 +24,7 @@ beforeEach(async()=>{
 afterEach(()=>{cleanup();client.clear();vi.clearAllMocks();});
 const mount=()=>render(<QueryClientProvider client={client}><UsersPage/></QueryClientProvider>);
 it('loads summaries first, then selected user details without permitting local SSO role or password edits',async()=>{
- mount();await screen.findByText('Keycloak');expect(screen.getByText('42')).toBeTruthy();expect(api.getUser).not.toHaveBeenCalled();expect(screen.queryByText('support')).toBeNull();
+ mount();await screen.findByText('SSO');expect(screen.getByText('42')).toBeTruthy();expect(api.getUser).not.toHaveBeenCalled();expect(screen.queryByText('support')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Manage user · sso'}));await screen.findByText('support');
  const sheet=screen.getByRole('dialog');expect(within(sheet).queryByLabelText('New password (optional)')).toBeNull();expect(within(sheet).getByRole('combobox').hasAttribute('disabled')).toBe(true);
  expect(within(sheet).queryByRole('combobox',{name:'Search and select projects'})).toBeNull();
@@ -32,7 +32,7 @@ it('loads summaries first, then selected user details without permitting local S
  fireEvent.click(within(sheet).getByRole('button',{name:'Save changes'}));await waitFor(()=>expect(api.updateUser).toHaveBeenCalledWith('sso',{enabled:false}));
 });
 it('requests the next page on demand and resets the cursor for server search',async()=>{
- mount();await screen.findByText('Keycloak');fireEvent.click(screen.getByRole('button',{name:'Next'}));
+ mount();await screen.findByText('SSO');fireEvent.click(screen.getByRole('button',{name:'Next'}));
  await waitFor(()=>expect(api.getUsers).toHaveBeenLastCalledWith({q:'',cursor:'sso',limit:25},expect.any(AbortSignal)));
  fireEvent.change(screen.getByRole('textbox'),{target:{value:'Alice'}});
  await waitFor(()=>expect(api.getUsers).toHaveBeenLastCalledWith({q:'Alice',cursor:undefined,limit:25},expect.any(AbortSignal)));
@@ -40,7 +40,7 @@ it('requests the next page on demand and resets the cursor for server search',as
 });
 
 async function openCreate() {
- mount(); await screen.findByText('Keycloak'); fireEvent.click(screen.getByRole('button',{name:'Add user'}));
+ mount(); await screen.findByText('SSO'); fireEvent.click(screen.getByRole('button',{name:'Add user'}));
  await screen.findByText('Use 12–128 characters.');
  fireEvent.change(screen.getByLabelText('Username'),{target:{value:'alice'}});
  fireEvent.change(screen.getByLabelText('Password'),{target:{value:'valid-password'}});
@@ -76,7 +76,7 @@ it('creates once and retries only unfinished project assignments after a partial
 });
 it('loads all existing memberships and saves only the selected project changes',async()=>{
  vi.mocked(api.getUser).mockImplementation(async(_id,query)=>({user:{...user,id:'local'},source:'local',projects:query?.cursor ? {items:[{id:'sales',name:'sales'}],nextCursor:null} : {items:[{id:'support',name:'support'}],nextCursor:'support'}}));
- mount();await screen.findByText('Keycloak');fireEvent.click(screen.getByRole('button',{name:'Manage user · sso'}));
+ mount();await screen.findByText('SSO');fireEvent.click(screen.getByRole('button',{name:'Manage user · sso'}));
  await screen.findByRole('button',{name:'Remove sales',exact:true});
  expect(screen.getByRole('button',{name:'Save changes'}).hasAttribute('disabled')).toBe(true);
  fireEvent.click(screen.getByRole('button',{name:'Remove support',exact:true}));
@@ -87,12 +87,12 @@ it('loads all existing memberships and saves only the selected project changes',
 });
 it('does not enable account creation when password requirements fail to load',async()=>{
  vi.mocked(api.getPasswordPolicy).mockRejectedValue(new Error('Policy unavailable'));
- mount();await screen.findByText('Keycloak');fireEvent.click(screen.getByRole('button',{name:'Add user'}));
+ mount();await screen.findByText('SSO');fireEvent.click(screen.getByRole('button',{name:'Add user'}));
  await screen.findByText('Policy unavailable');expect(screen.getByRole('button',{name:'Try again'})).toBeTruthy();
  expect(screen.getByRole('button',{name:'Create'}).hasAttribute('disabled')).toBe(true);
 });
 it('returns keyboard focus to the opener after canceling a user sheet',async()=>{
- mount();await screen.findByText('Keycloak');
+ mount();await screen.findByText('SSO');
  const add=screen.getByRole('button',{name:'Add user'});
  fireEvent.click(add);await screen.findByText('Use 12–128 characters.');
  fireEvent.click(screen.getByRole('button',{name:'Cancel'}));

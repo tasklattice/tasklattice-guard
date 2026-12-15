@@ -127,7 +127,7 @@ export function UsersPage() {
                 )}
               </span>
               <span>
-                {item.source === "sso" ? "Keycloak" : t("users.local")}
+                {t(item.source === "sso" ? "users.sso" : "users.local")}
               </span>
               <span>
                 {item.role === "admin"

@@ -231,7 +231,7 @@ function ProjectMembers({
                 {t("projects.removeMember")}
               </Button>
             ) : (
-              <span className="text-xs">Keycloak</span>
+              <span className="text-xs">{t("users.sso")}</span>
             )}
           </li>
         ))}

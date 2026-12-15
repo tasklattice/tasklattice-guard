@@ -5,8 +5,8 @@ export const projectsEn = {
   createDedicatedRunnerHint: "Start with isolated Runner setup. Register and deploy your dedicated Runner next; existing Runners stay online.",
   dedicatedSetupImpact: "Register this project's dedicated Runner without stopping other Projects' Runners. Configure model access if required, then deploy the workload separately.",
   directoryPages: "List pages", directoryPageSummary: "Page {{page}} · {{count}} items",
-  newDepartment: "Keycloak department ID (optional)",
-  ssoMappingHint: "The Project name is its ID. Keycloak Group Paths must use this name and the matching department ID.",
+  newDepartment: "SSO department ID (optional)",
+  ssoMappingHint: "The Project name is its ID. SSO group paths must use this name and the matching department ID.",
   uninitialized: "No project initialized",
   checking: "Checking project setup…",
   notInitialized: "Project is not initialized",
@@ -23,7 +23,6 @@ export const projectsEn = {
   emailSubject: "Subject",
   emailHint: "Copy this text into your email application and send it to your administrator. No credentials or tokens are included.",
 
-  managedByKeycloak: "Managed in Keycloak",
   title: "Projects",
   allocateRunner: "Allocate Runner", runnerOptions: "Runner options", switchDedicatedRunner: "Switch to a dedicated Runner", runnerConnection: "Connection", sharedChoiceHint: "Use existing shared capacity and its model policy.",
   configureRunner: "Configure Runner", runnerDescription: "Runner allocation, connection settings and model access for this project.",
@@ -47,7 +46,7 @@ export const projectsEn = {
   originHint: "Required HTTP(S) origin, without a path, credentials, query or fragment.",
   sharedOriginHint: "Leave empty to use the platform runtime address. Changes affect every project using this Runner.",
   publicOriginHint: "Optional HTTP(S) origin for integrations. No path, credentials, query or fragment.",
-  runnerAllocation: "Runner allocation", noRunners: "Not allocated", allocationUnavailable: "Allocation unavailable", manageLocalUsers: "Manage local users", localMembers: "Assigned local users", noLocalMembers: "No local users assigned.", ssoOnlyHint: "SSO users get project access only through the configured Keycloak Groups. Their membership and permissions cannot be changed here.",
+  runnerAllocation: "Runner allocation", noRunners: "Not allocated", allocationUnavailable: "Allocation unavailable", manageLocalUsers: "Manage local users", localMembers: "Assigned local users", noLocalMembers: "No local users assigned.", ssoOnlyHint: "Manage SSO project membership and permissions through group assignments in the identity provider.",
   search: "Search projects", count: "{{count}} projects", noResults: "No matching projects", runtimeGroup: "Runtime group", noAvailableUsers: "No local users available. Create a local account in Users first.", description: "View Runner allocation and manage local user access to each project.",
   select: "Select project", switchTitle: "Switch project", switchLabel: "Switch project: {{project}}", current: "Current project", switching: "Switching project…",
   loadFailed: "Could not load projects.", switchFailed: "Could not switch project. Try again.", noAccess: "No projects available. Contact your administrator for access.",
@@ -63,8 +62,8 @@ export const projectsZh = {
   createDedicatedRunnerHint: "为项目创建独立的 Runner 配置范围，随后登记并部署专属 Runner；现有 Runner 无需停止。",
   dedicatedSetupImpact: "可直接登记此项目的独立 Runner，无需停止其他项目的 Runner。按需配置模型授权，并单独部署工作负载。",
   directoryPages: "列表分页", directoryPageSummary: "第 {{page}} 页 · 本页 {{count}} 项",
-  newDepartment: "Keycloak 部门 ID（可选）",
-  ssoMappingHint: "项目名称就是 Project ID；SSO Group Path 中的项目名称和部门 ID 必须与此处一致。",
+  newDepartment: "SSO 部门 ID（可选）",
+  ssoMappingHint: "项目名称就是 Project ID。SSO 群组路径中的项目名称和部门 ID 必须与此处一致。",
   uninitialized: "项目尚未初始化",
   checking: "正在检查项目配置…",
   notInitialized: "项目尚未初始化",
@@ -81,7 +80,6 @@ export const projectsZh = {
   emailSubject: "主题",
   emailHint: "请复制文本，粘贴到邮箱后自行发送给管理员。模板不包含密码或 Token。",
 
-  managedByKeycloak: "在 Keycloak 中管理",
   title: "项目管理",
   allocateRunner: "分配 Runner", runnerOptions: "Runner 更多操作", switchDedicatedRunner: "改用独立 Runner", runnerConnection: "连接地址", sharedChoiceHint: "使用现有共享容量及其模型授权。",
   configureRunner: "配置 Runner", runnerDescription: "查看和配置此项目的 Runner 分配、连接地址与模型授权。",
@@ -105,7 +103,7 @@ export const projectsZh = {
   originHint: "必填 HTTP(S) 源地址，不含路径、凭证、查询参数或片段。",
   sharedOriginHint: "留空使用平台运行时地址。修改会影响使用此 Runner 的全部项目。",
   publicOriginHint: "用于集成的可选 HTTP(S) 源地址，不含路径、凭证、查询参数或片段。",
-  runnerAllocation: "Runner 分配", noRunners: "尚未分配", allocationUnavailable: "分配信息不可用", manageLocalUsers: "管理本地用户", localMembers: "已分配的本地用户", noLocalMembers: "尚未分配本地用户。", ssoOnlyHint: "SSO 用户仅通过指定的 Keycloak Groups 获取项目权限，本地不能分配、移除或修改其权限。",
+  runnerAllocation: "Runner 分配", noRunners: "尚未分配", allocationUnavailable: "分配信息不可用", manageLocalUsers: "管理本地用户", localMembers: "已分配的本地用户", noLocalMembers: "尚未分配本地用户。", ssoOnlyHint: "通过身份提供方中的群组分配管理 SSO 用户的项目成员关系和权限。",
   search: "搜索项目", count: "{{count}} 个项目", noResults: "未找到匹配的项目", runtimeGroup: "运行组", noAvailableUsers: "暂无可添加的本地用户，请先到用户管理创建本地账号。", description: "查看项目的 Runner 分配，管理本地用户访问。",
   select: "选择项目", switchTitle: "切换项目", switchLabel: "切换项目：{{project}}", current: "当前项目", switching: "正在切换项目…",
   loadFailed: "无法加载项目。", switchFailed: "切换项目失败，请重试。", noAccess: "暂无可用项目，请联系管理员分配权限。",
@@ -123,9 +121,9 @@ export function initializationEmail(input: {chinese: boolean; account: string; u
   const reason = status.state === "runner_uninitialized" ? (chinese ? "项目的 Runner 运行环境尚未初始化" : "The project's Runner environment is not initialized") : (chinese ? "项目或项目成员关系尚未初始化" : "The project or project membership is not initialized");
   return chinese ? {
     subject: "[TaskLattice Guard] 项目初始化申请",
-    body: `管理员您好，\n\n我已登录 TaskLattice Guard，但目前无法进入项目工作区，请协助完成初始化。\n\n平台地址：${origin}\n登录账号：${account}\n用户 ID：${userId}\nProject：${projects}\n当前状态：${reason}\n\n请核对我的项目权限，在 Guard 中初始化对应 Project，并分配共享或独立 Runner。SSO 账号请同时核对 Keycloak Group Path 中的部门、Project ID 和角色。\n\n完成后请通知我，我会点击“重新检查”继续使用。谢谢。`,
+    body: `管理员您好，\n\n我已登录 TaskLattice Guard，但目前无法进入项目工作区，请协助完成初始化。\n\n平台地址：${origin}\n登录账号：${account}\n用户 ID：${userId}\nProject：${projects}\n当前状态：${reason}\n\n请核对我的项目权限，在 Guard 中初始化对应 Project，并分配共享或独立 Runner。若我使用 SSO 账号，请同时核对身份提供方群组路径中的部门、Project ID 和角色。\n\n完成后请通知我，我会点击“重新检查”继续使用。谢谢。`,
   } : {
     subject: "[TaskLattice Guard] Project initialization request",
-    body: `Hello administrator,\n\nI have signed in to TaskLattice Guard but cannot access my project workspace. Please help initialize my access.\n\nPlatform: ${origin}\nAccount: ${account}\nUser ID: ${userId}\nProject: ${projects}\nStatus: ${reason}\n\nPlease verify my project permissions, initialize the matching Project in Guard, and allocate a shared or dedicated Runner. For SSO accounts, also verify the department, Project ID and role in the Keycloak Group Path.\n\nPlease let me know when it is ready. I will select “Check again” to continue. Thank you.`,
+    body: `Hello administrator,\n\nI have signed in to TaskLattice Guard but cannot access my project workspace. Please help initialize my access.\n\nPlatform: ${origin}\nAccount: ${account}\nUser ID: ${userId}\nProject: ${projects}\nStatus: ${reason}\n\nPlease verify my project permissions, initialize the matching Project in Guard, and allocate a shared or dedicated Runner. If I signed in with SSO, please verify the department, Project ID and role in the identity provider's group path.\n\nPlease let me know when it is ready. I will select “Check again” to continue. Thank you.`,
   };
 }

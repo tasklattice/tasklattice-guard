@@ -288,7 +288,7 @@ const resources = {
         password: "Password",
         passwordManagedLocally: "Changing your password signs out this account's other browser sessions while keeping this session active.",
         ssoEmail: "SSO email",
-        ssoManaged: "Your sign-in identity and password are managed in Keycloak.",
+        ssoManaged: "Your identity provider manages your sign-in and credentials.",
         signInMethodUnavailable: "Could not load this account's sign-in method.",
       },
       runtimeHealth: {
@@ -877,7 +877,7 @@ const resources = {
       users: {
         eyebrow: "People & projects",
         title: "Users",
-        source: "Sign-in source", local: "Local account", projects: "Projects", platformAccess: "Platform administration", noProjects: "Not assigned", search: "Search username", count: "{{count}} users", noResults: "No matching users", ssoHint: "Roles, project membership and passwords are managed in Keycloak. You can disable this account in Guard.",
+        source: "Sign-in source", local: "Local account", sso: "SSO", projects: "Projects", platformAccess: "Platform administration", noProjects: "Not assigned", search: "Search username", count: "{{count}} users", noResults: "No matching users", ssoHint: "The identity provider manages roles, project membership and sign-in credentials. You can disable this account in Guard.",
         projectUnavailableTitle: "User management is unavailable",
         projectUnavailableDescription: "Project-scoped user administration is being added. Existing account sign-in and profile settings remain available.",
         description: "Manage human accounts, sign-in sources and project membership.",
@@ -3474,7 +3474,7 @@ const resources = {
         password: "密码",
         passwordManagedLocally: "修改密码后，该账户的其他浏览器会话将退出，当前会话保持登录。",
         ssoEmail: "SSO 邮箱",
-        ssoManaged: "登录身份和密码由 Keycloak 管理。",
+        ssoManaged: "登录方式和凭证由身份提供方管理。",
         signInMethodUnavailable: "无法加载此账号的登录方式。",
       },
       runtimeHealth: {
@@ -4063,7 +4063,7 @@ const resources = {
       users: {
         eyebrow: "人员与项目",
         title: "用户管理",
-        source: "登录来源", local: "本地账号", projects: "所属项目", platformAccess: "平台管理", noProjects: "尚未分配", search: "搜索用户名", count: "{{count}} 位用户", noResults: "未找到匹配的用户", ssoHint: "角色、项目成员关系和密码在 Keycloak 中管理。你可以在 Guard 中停用此账户。",
+        source: "登录来源", local: "本地账号", sso: "SSO", projects: "所属项目", platformAccess: "平台管理", noProjects: "尚未分配", search: "搜索用户名", count: "{{count}} 位用户", noResults: "未找到匹配的用户", ssoHint: "角色、项目成员关系和登录凭证由身份提供方管理。你可以在 Guard 中停用此账户。",
         projectUnavailableTitle: "用户管理暂不可用",
         projectUnavailableDescription: "项目范围内的用户管理功能仍在开发中。现有账户仍可登录和修改个人设置。",
         description: "管理真实用户，查看登录来源与所属项目。",

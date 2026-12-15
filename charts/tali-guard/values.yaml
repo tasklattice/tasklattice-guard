@@ -71,7 +71,7 @@ controller:
   # Above 8 requires external Secrets for every enabled bootstrap account.
   # auth:
   #   minLoginLength: 8
-  # Corporate OIDC SSO (local sign-in remains available).
+  # External OIDC SSO (local sign-in remains available).
   # Register callback: <publicUrl>/api/auth/callback/corporate-sso
   # sso:
   #   enabled: true
@@ -197,22 +197,6 @@ redis:
     limits:
       cpu: 250m
       memory: 6Gi
-
-# Embedded, ephemeral Keycloak for local development only.
-# Shares Controller loopback so browser and server use the same OIDC issuer.
-keycloak:
-  # enabled starts Keycloak and initializes the development SSO identities.
-  enabled: false
-  # image configures the Keycloak container independently of Guard images.
-  image:
-    # repository is the Keycloak image repository.
-    repository: quay.io/keycloak/keycloak
-    # tag is the pinned Keycloak version.
-    tag: "26.7.0"
-    # pullPolicy controls when Kubernetes pulls the Keycloak image.
-    pullPolicy: IfNotPresent
-  # port is shared by the HTTP listener, Service and loopback OIDC issuer.
-  port: 38083
 
 security:
   # Internal signing keys, tokens and mTLS certificates initialize automatically.

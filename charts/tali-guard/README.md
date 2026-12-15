@@ -36,62 +36,24 @@ chart, Helm release and credential initialization Job. Run
 See [the Provider configuration guide](litellm-provider.md) for image pins,
 Endpoint wiring, upstream models and the enable/disable commands.
 
-## Keycloak development bootstrap
+## External OIDC sign-in
 
-Keycloak is configured under the top-level `keycloak` values alongside
-`postgresql` and `redis`. It is disabled by default; the development overlay
-sets `keycloak.enabled: true`. Override `keycloak.image.repository`,
-`keycloak.image.tag`, `keycloak.image.pullPolicy` and `keycloak.port` as needed.
-The shared port configures the listener, Service and loopback OIDC issuer.
+Configure `controller.sso` with the HTTPS issuer and client ID of your identity
+provider. For Keycloak, create a dedicated confidential client in your existing
+realm and manage users and groups there. Request a verified email and
+full-path group claims, and register the exact callback
+`<publicUrl>/api/auth/callback/corporate-sso`.
 
-```bash
-npm run helm:deploy:dev:keycloak
-```
+Reference the client credential using `controller.sso.existingSecret` and, if
+needed, `controller.sso.clientSecretKey`. The Secret belongs in the Guard
+release namespace. Guard reads it at startup and uses the identity provider's
+claims to grant access. Local Guard sign-in remains available.
 
-This adds `values-dev-keycloak.yaml` to the usual development values and waits
-for the initialization Job. Defaults: namespace `tali`, context `orbstack`,
-Guard <http://localhost:38081>, Keycloak <http://localhost:38083>.
-`HELM_NAMESPACE`, `HELM_CONTEXT` and ordinary Helm overrides still work.
-Use the same command for subsequent upgrades of this profile.
-
-| Login | Initial credential | Project | Runner |
-| --- | --- | --- | --- |
-| Local `user` | Existing local bootstrap configuration | Existing assignments retained | Existing assignment |
-| Keycloak `sso-user1` | `password` | `test1` | Shared `runner-default-0` |
-| Keycloak `sso-user2` | `password` | `test2` | Configure manually in the administrator UI |
-
-Project names are canonical and immutable: `Test2` becomes `test2`. This profile
-also deploys only `runner-default-0`. The initialization Job creates the development
-Projects and runtime groups, without creating Runner pools or changing capacity.
-`test2` has its own runtime group; configure its Runner and grant Models explicitly
-in the administrator UI before using its runtime. No platform Model credentials
-are implicitly inherited by that group.
-
-The realm import and full-path groups mapper are adapted from Relay's
-`charts/tali-relay/templates/keycloak.yaml`; Guard's API initialization script
-is `controller/scripts/runtime/bootstrap-dev-keycloak.mjs`, adapted from
-Relay's `scripts/configure-dev-keycloak-sso.sh` workflow. Identity definitions
-live in `files/keycloak-dev-identities.json`. Both SSO users receive project
-write access through `/tali/d/dep1/p/<project>/r/ROLE_AGENT_DEVELOPER`; they have
-no platform administrator role. Guard creates their local identity on first
-SSO login and synchronizes memberships from the verified groups claim.
-The initialization Job never assigns SSO memberships locally.
-
-This is an ephemeral development identity provider: Keycloak runs beside the
-Controller so browser and server share the same loopback issuer. Its data is
-rebuilt from the fixture after a Pod replacement, using stable user IDs and a
-retained generated client Secret. Guard's database and local user are retained.
-The development Controller uses `NODE_ENV=development` for loopback HTTP OIDC;
-the standard profile remains production mode and requires HTTPS for SSO.
-External OIDC and embedded development Keycloak cannot be enabled together.
-The Keycloak admin credential is generated in the release's Kubernetes Secret;
-it is not the test users' credential and is never printed by bootstrap.
-
-Reruns reuse matching Projects; conflicting Project allocation or SSO department
-fails explicitly. The Job runs during resource readiness and signs out its
-temporary admin session when done. It uses the management API with a mounted Secret, without database or Kubernetes API access.
-Existing databases predating the current schema baseline are not reset by this
-command. Initialize a separate development database/namespace to test that case.
+If a release used embedded Keycloak, remove `keycloak.enabled` from its Helm
+overrides or set it to `false`. Provision the external realm and its users
+before switching the release to it. See the
+[external OIDC setup](../../docs/document/en/admin/03-platform-access.mdx#project-sign-in)
+for the Helm values, required claims, and group paths.
 
 ## Runner pool credentials
 
@@ -738,7 +700,7 @@ Set `security.bootstrapUser.project` to create or reuse a Project on the default
 shared Runner and assign this local user to it. The development profile uses
 `test1`, with its own published Default Guardrail. Existing Project resources
 are preserved; a target using a dedicated Runner is rejected. Other users still
-require explicit membership, and SSO membership stays managed in Keycloak.
+require explicit membership. The identity provider manages SSO membership.
 
 Managed account Secrets are overwritten on every initialization Job run.
 Controller applies mounted account revisions while retaining account IDs and
