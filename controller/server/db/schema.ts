@@ -110,6 +110,7 @@ export const user = pgTable("auth_user", {
   ssoProjectGrants: jsonb("sso_project_grants").$type<import("../sso.js").RelayProjectGrant[]>().notNull().default([]),
   ssoVerifiedAt: timestamp("sso_verified_at", { withTimezone: true }),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  bootstrapRevision: text("bootstrap_revision"),
   createdAt,
   updatedAt,
 });

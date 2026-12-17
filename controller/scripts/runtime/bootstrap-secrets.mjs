@@ -46,9 +46,13 @@ const databaseKey = spec => spec.credentialKey || (spec.profile === "litellm" ? 
 const databaseUrl = (spec, value) => `postgresql://${encodeURIComponent(spec.username)}:${encodeURIComponent(value)}@${spec.host}:5432/${encodeURIComponent(spec.database)}`;
 const decodeData = secret => Object.fromEntries(Object.entries(secret.data ?? {}).map(([key, value]) => [key, Buffer.from(value, "base64").toString("utf8")]));
 
-function accountData(spec) {
+function accountCredentials(spec) {
   return { [spec.usernameKey || "username"]: spec.username,
-    [spec.credentialKey || "password"]: "password", revision: randomUUID() };
+    [spec.credentialKey || "password"]: "password" };
+}
+
+function accountData(spec) {
+  return { ...accountCredentials(spec), revision: randomUUID() };
 }
 
 function validateExisting(spec, secret) {
@@ -134,16 +138,24 @@ async function reuseSecret(request, path, namespace, release, spec, secret, owne
     throw new Error(`Secret ${spec.name} belongs to another owner; use existingSecret instead of adopting it.`);
   }
   if (spec.kind === "account") {
-    const data = accountData(spec);
-    const patched = await request("PATCH", path, {
-      metadata: { resourceVersion: secret.metadata.resourceVersion, ownerReferences: [owner],
-        annotations: { "helm.sh/resource-policy": "keep", "argocd.argoproj.io/compare-options": "IgnoreExtraneous", "argocd.argoproj.io/sync-options": "Prune=false,Delete=false" } },
-      // JSON merge patch removes former email/hash fields as well as custom keys.
-      data: Object.fromEntries([...Object.keys(secret.data ?? {}).map(key => [key, null]),
-        ...Object.entries(data).map(([key, value]) => [key, Buffer.from(value).toString("base64")])]),
-    });
-    if (patched.status !== 200) throw new Error(`Cannot reset account Secret ${spec.name}: HTTP ${patched.status}. Retry initialization.`);
-    return "updated";
+    const current = decodeData(secret);
+    const credentials = Object.entries(accountCredentials(spec));
+    const unchanged = current.revision && Object.keys(current).length === credentials.length + 1
+      && credentials.every(([key, value]) => current[key] === value);
+    // Helm reruns this job on upgrades and rollbacks. Keep the revision when
+    // the managed login is unchanged so the Controller does not reset it.
+    if (!unchanged) {
+      const data = accountData(spec);
+      const patched = await request("PATCH", path, {
+        metadata: { resourceVersion: secret.metadata.resourceVersion, ownerReferences: [owner],
+          annotations: { "helm.sh/resource-policy": "keep", "argocd.argoproj.io/compare-options": "IgnoreExtraneous", "argocd.argoproj.io/sync-options": "Prune=false,Delete=false" } },
+        // JSON merge patch removes former email/hash fields as well as custom keys.
+        data: Object.fromEntries([...Object.keys(secret.data ?? {}).map(key => [key, null]),
+          ...Object.entries(data).map(([key, value]) => [key, Buffer.from(value).toString("base64")])]),
+      });
+      if (patched.status !== 200) throw new Error(`Cannot reset account Secret ${spec.name}: HTTP ${patched.status}. Retry initialization.`);
+      return "updated";
+    }
   }
   if (owned && secret.metadata.annotations?.["helm.sh/resource-policy"] === "keep") return "reused";
   const patched = await request("PATCH", path, { metadata: { resourceVersion: secret.metadata.resourceVersion, ownerReferences: [owner], annotations: { "helm.sh/resource-policy": "keep", "argocd.argoproj.io/compare-options": "IgnoreExtraneous", "argocd.argoproj.io/sync-options": "Prune=false,Delete=false" } } });

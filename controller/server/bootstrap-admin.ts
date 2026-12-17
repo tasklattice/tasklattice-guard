@@ -22,7 +22,7 @@ try {
     await service.initialize();
     projects = new ProjectService(db, (tx, id) => service.initializeProject(tx, id), config.runtimeServiceUrl);
   }
-  for (const result of await new BootstrapAccountSynchronizer(auth, projects).synchronize(config)) {
+  for (const result of await new BootstrapAccountSynchronizer(auth, projects).synchronize(config, { force: true })) {
     process.stdout.write(`${result.status === "created" ? "Created" : "Updated"} Better Auth ${result.role} ${result.username}.\n`);
   }
 } finally {

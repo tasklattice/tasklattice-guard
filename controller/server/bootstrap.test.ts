@@ -2,11 +2,16 @@
 import { runnerAuthEnv } from "../test/runner-auth-fixture.js";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAuth, type ControllerAuth } from "./auth.js";
 import type { ControllerDatabase } from "./db/client.js";
 import { loadConfig } from "./config.js";
 import { BootstrapAccountSynchronizer, ensureBootstrapAdmin, ensureBootstrapUser } from "./bootstrap.js";
+import { createHttpApp } from "./http/app.js";
+import type { ModelConfigurationService } from "./model-config/service.js";
+import type { ControllerMetrics } from "./metrics.js";
+import type { ControlPlaneService } from "./services/control-plane.js";
+import type { RunnerControlServer } from "./control-channel/control-server.js";
 
 function fixture() {
   const config = loadConfig({ NODE_ENV: "test", CONTROLLER_DATABASE_URL: "postgresql://unused:unused@localhost/unused",
@@ -16,7 +21,7 @@ function fixture() {
   const options = createAuth(config, {} as ControllerDatabase).options;
   const auth = betterAuth({ ...options, database: memoryAdapter(data),
     databaseHooks: { ...options.databaseHooks, session: undefined } });
-  return { auth: auth as unknown as ControllerAuth, data };
+  return { auth: auth as unknown as ControllerAuth, config, data };
 }
 
 describe("username authentication and authoritative bootstrap", () => {
@@ -74,6 +79,51 @@ describe("username authentication and authoritative bootstrap", () => {
     ]);
     expect(data.session).toHaveLength(0);
     expect((await auth.api.signInUsername({ body: { username: "admin", password: "password" } })).user.id).toBe(login.user.id);
+  });
+
+  it("keeps model configuration accessible across startup and revokes the session on a new revision", async () => {
+    const { auth, config, data } = fixture();
+    const bootstrap = { bootstrapAdmin: { username: "admin", password: "password", revision: "initial" }, bootstrapUser: null };
+    await ensureBootstrapAdmin({ auth, ...bootstrap.bootstrapAdmin });
+    const app = createHttpApp({
+      config, auth,
+      models: { view: async () => ({ models: [] }) } as unknown as ModelConfigurationService,
+      service: {} as ControlPlaneService, runnerControl: {} as RunnerControlServer, metrics: {} as ControllerMetrics,
+    });
+    const login = await auth.api.signInUsername({ body: { username: "admin", password: "password" }, asResponse: true });
+    const headers = new Headers({ cookie: login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ") });
+    const getModels = () => app.request("/api/v1/model-configuration", { headers });
+    expect((await getModels()).status).toBe(200);
+    // Adopt an existing account, then start a fresh synchronizer with the
+    // recorded revision, as another Controller process would on startup.
+    await new BootstrapAccountSynchronizer(auth).synchronize(bootstrap);
+    expect(data.user[0]?.bootstrapRevision).toBe("applied:initial");
+    await new BootstrapAccountSynchronizer(auth).synchronize(bootstrap);
+    expect((await getModels()).status).toBe(200);
+    expect((await auth.api.getSession({ headers }))?.user).not.toHaveProperty("bootstrapRevision");
+    await new BootstrapAccountSynchronizer(auth).synchronize({
+      ...bootstrap, bootstrapAdmin: { ...bootstrap.bootstrapAdmin, revision: "explicit-reset" },
+    });
+    expect((await getModels()).status).toBe(401);
+  });
+
+  it("retries session revocation after an interrupted password reset", async () => {
+    const { auth, data } = fixture();
+    const config = { bootstrapAdmin: { username: "admin", password: "old-password" }, bootstrapUser: null };
+    await new BootstrapAccountSynchronizer(auth).synchronize(config);
+    await auth.api.signInUsername({ body: config.bootstrapAdmin });
+    const context = await auth.$context;
+    const revoke = vi.spyOn(context.internalAdapter, "deleteUserSessions").mockRejectedValueOnce(new Error("interrupted"));
+    const change = { ...config, bootstrapAdmin: { ...config.bootstrapAdmin, password: "new-password" } };
+    try {
+      await expect(new BootstrapAccountSynchronizer(auth).synchronize(change)).rejects.toThrow("interrupted");
+      expect(data.session).toHaveLength(1);
+      await new BootstrapAccountSynchronizer(auth).synchronize(change);
+      expect(data.session).toHaveLength(0);
+      await expect(auth.api.signInUsername({ body: change.bootstrapAdmin })).resolves.toMatchObject({ user: { username: "admin" } });
+    } finally {
+      revoke.mockRestore();
+    }
   });
 
   it("validates before creating an account", async () => {

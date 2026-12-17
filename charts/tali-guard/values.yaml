@@ -224,9 +224,8 @@ security:
     # Required keys: ca.crt, tls.crt, tls.key, runner.crt, runner.key.
     # existingSecret: guard-control-tls
   bootstrapAdmin:
-    # Without existingSecret, every initialization Job run resets this account
-    # to the image-provided login; Controller reapplies mounted credentials at
-    # startup and after Secret revisions. Existing sessions are revoked.
+    # Without existingSecret, the initialization Job manages the image-provided
+    # login. Unchanged credentials and revisions preserve active sessions.
     # existingSecret: guard-bootstrap-admin
     username: admin
   # The user account initializes by default; set enabled=false to omit it.

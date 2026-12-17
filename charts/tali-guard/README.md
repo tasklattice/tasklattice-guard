@@ -457,13 +457,12 @@ npm run helm:status
 ```
 
 Open <http://localhost:38081> directly and sign in with the image-provided local `admin` login.
-Every initialization Job run (including Helm installs, upgrades and rollbacks)
-overwrites managed account Secrets with the image-provided credentials and a new
-revision. Controller reapplies mounted credentials at startup and after Secret
-updates, retaining account IDs and resource ownership but revoking previous
-sessions. A login key changed in the UI is therefore reset by reinitialization or
-a Controller restart. External account Secrets are never modified by the Job;
-Controller synchronizes their mounted credentials through the same path. See
+The initialization Job reuses unchanged managed credentials during Helm upgrades
+and rollbacks. Controller synchronizes mounted credentials at startup and after
+Secret updates. A credential, role or revision change revokes previous sessions
+and retains the account ID and resource ownership. A password changed in the UI
+is restored to the configured bootstrap password on restart. Controller also
+synchronizes credentials from external account Secrets. See
 [account operations](../../docs/operations.md#bootstrap-account-operations).
 No port-forward process is required. A development-only data-plane Service is
 exposed separately at <http://localhost:38082>;
@@ -740,9 +739,8 @@ shared Runner and assign this local user to it. The development profile uses
 are preserved; a target using a dedicated Runner is rejected. Other users still
 require explicit membership, and SSO membership stays managed in Keycloak.
 
-Managed account Secrets are overwritten on every initialization Job run.
-Controller applies mounted account revisions while retaining account IDs and
-resource ownership; previous sessions are revoked.
+Unchanged managed account Secrets retain their revision across initialization
+Job runs. Controller revokes sessions when it applies a new revision.
 
 See [account operations](../../docs/operations.md#bootstrap-account-operations)
 for initial credentials, Secret fields, Base64 inspection, reset behavior, and

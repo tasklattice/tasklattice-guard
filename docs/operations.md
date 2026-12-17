@@ -115,19 +115,22 @@ with the admin role, and `user` / `password` with the user role. Configure their
 account. A minimum above eight characters requires external account Secrets.
 There is no `localDefault` or precomputed password-hash setting.
 
-The Job overwrites managed account Secrets on every run. Kubernetes stores their
-`data.password` in ordinary Base64; mounted values are already decoded. For debug:
+The Job reuses managed account Secrets whose credentials match the configured
+login. Kubernetes stores their `data.password` in ordinary Base64 and mounts
+the decoded value. To inspect it:
 
 ```bash
 kubectl -n tali get secret tali-guard-bootstrap-admin-init \
   -o jsonpath='{.data.password}' | base64 --decode
 ```
 
-Controller initializes or overwrites these configured accounts at startup,
-retaining their IDs and resource ownership. It also checks mounted account
-Secrets every two seconds. A Job rerun writes a new `revision`, so the same initial
-password is reapplied after Kubernetes refreshes the mounted Secret, even if the
-user changed their password in the UI. Resetting restores the configured role, clears a ban, and revokes previous sessions. Other user accounts are retained.
+Controller synchronizes these accounts at startup and checks mounted Secrets
+every two seconds. A restart with the same revision, credentials and role
+preserves active sessions. A changed `revision` requests a reset, even when
+the Secret contains the same password. The Job assigns a new revision when it
+creates or replaces managed credentials. A reset retains the
+account ID and resource ownership, restores the configured role, clears a ban,
+and revokes previous sessions. The `auth:bootstrap` command also forces a reset.
 External Secret updates use the same synchronization path; the Job never modifies
 external Secrets. Allow for Kubernetes' projected-volume refresh delay.
 
