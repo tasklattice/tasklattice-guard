@@ -78,6 +78,13 @@
       "when": 1794499200000,
       "tag": "0010_runner_telemetry_watermark",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794500000000,
+      "tag": "0011_bootstrap_account_revision",
+      "breakpoints": true
     }
   ]
 }

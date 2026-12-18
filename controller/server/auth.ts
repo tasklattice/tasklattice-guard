@@ -95,6 +95,7 @@ export function createAuth(config: ControllerConfig, db: ControllerDatabase, inc
           required: false,
           input: false,
         },
+        bootstrapRevision: { type: "string", required: false, input: false, returned: false },
       },
     },
     databaseHooks: {

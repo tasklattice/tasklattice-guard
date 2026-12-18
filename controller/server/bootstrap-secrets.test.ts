@@ -177,13 +177,17 @@ describe("database, account and gateway bootstrap", () => {
   });
 });
 
-it("overwrites old account Secrets on every initialization and removes hash fields", async () => {
+it("reuses unchanged account Secrets and replaces legacy credential fields", async () => {
   const spec = { name: "account-init", kind: "account", username: "admin" };
   const unmanaged = { metadata: {}, data: encode({ email: "old@example.com", "password-hash": "old-hash" }) };
   const { stored, request } = clusterFixture({ account: unmanaged });
   expect(await ensureSecret(request, "namespace", "release", spec, owner)).toBe("created");
   expect(stored.get("account-init").data).toEqual({ ...encode({ username: "admin", password: "password" }), revision: expect.any(String) });
   const revision = stored.get("account-init").data.revision;
+  request.mockClear();
+  expect(await ensureSecret(request, "namespace", "release", spec, owner)).toBe("reused");
+  expect(stored.get("account-init").data.revision).toBe(revision);
+  expect(request.mock.calls.map(([method]) => method)).toEqual(["GET"]);
   stored.get("account-init").data = encode({ email: "old@example.com", "password-hash": "old-hash", password: "different" });
   expect(await ensureSecret(request, "namespace", "release", spec, owner)).toBe("updated");
   expect(stored.get("account-init").data).toEqual({ ...encode({ username: "admin", password: "password" }), revision: expect.any(String) });
